@@ -8,7 +8,8 @@ public class BurgerSpawner : MonoBehaviour
         Bun,
         Patty,
         Tomato,
-        Lettuce
+        Lettuce,
+        Trash
     }
 
     class Piece
@@ -46,7 +47,8 @@ public class BurgerSpawner : MonoBehaviour
             Make(new Color(0.86f, 0.69f, 0.42f)),
             Make(new Color(0.45f, 0.26f, 0.12f)),
             Make(new Color(0.86f, 0.15f, 0.12f)),
-            Make(new Color(0.25f, 0.72f, 0.28f))
+            Make(new Color(0.25f, 0.72f, 0.28f)),
+            Make(new Color(0.40f, 0.22f, 0.58f))
         };
     }
 
@@ -67,7 +69,7 @@ public class BurgerSpawner : MonoBehaviour
             spawnTimer -= Time.deltaTime;
             if (spawnTimer <= 0f)
             {
-                spawnTimer = 1.25f;
+                spawnTimer = 0.75f;
                 Spawn();
             }
         }
@@ -98,7 +100,7 @@ public class BurgerSpawner : MonoBehaviour
 
     void Spawn()
     {
-        var type = (Ingredient)Random.Range(0, 4);
+        var type = (Ingredient)Random.Range(0, 5);
         var go = GameObject.CreatePrimitive(PrimitiveType.Sphere);
         go.name = type.ToString();
         Destroy(go.GetComponent<Collider>());
