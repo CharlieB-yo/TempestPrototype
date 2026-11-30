@@ -1,5 +1,6 @@
-using UnityEngine;
 using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.InputSystem;
 
 public class BurgerSpawner : MonoBehaviour
 {
@@ -20,6 +21,21 @@ public class BurgerSpawner : MonoBehaviour
         public float z;
     }
 
+    class Enemy
+    {
+        public Transform transform;
+        public int line;
+        public float z;
+        public float hopTimer;
+    }
+
+    class Bullet
+    {
+        public Transform transform;
+        public int line;
+        public float z;
+    }
+
     static readonly Ingredient[] Order =
     {
         Ingredient.Bun,
@@ -32,10 +48,16 @@ public class BurgerSpawner : MonoBehaviour
     Track track;
     Player player;
     readonly List<Piece> pieces = new List<Piece>();
+    readonly List<Enemy> enemies = new List<Enemy>();
+    readonly List<Bullet> bullets = new List<Bullet>();
     Material[] materials;
+    Material enemyMaterial;
+    Material bulletMaterial;
     int step;
     bool won;
+    bool dead;
     float spawnTimer = 0.4f;
+    float enemyTimer = 0.4f;
     GUIStyle style;
 
     void Awake()
@@ -50,6 +72,8 @@ public class BurgerSpawner : MonoBehaviour
             Make(new Color(0.25f, 0.72f, 0.28f)),
             Make(new Color(0.40f, 0.22f, 0.58f))
         };
+        enemyMaterial = Make(Color.red);
+        bulletMaterial = Make(Color.yellow);
     }
 
     static Material Make(Color color)
@@ -64,6 +88,9 @@ public class BurgerSpawner : MonoBehaviour
         if (track == null || player == null || track.lines == null || track.lines.Count == 0)
             return;
 
+        if (dead)                                      
+            return;
+
         if (!won)
         {
             spawnTimer -= Time.deltaTime;
@@ -71,6 +98,13 @@ public class BurgerSpawner : MonoBehaviour
             {
                 spawnTimer = 0.75f;
                 Spawn();
+            }
+
+            enemyTimer -= Time.deltaTime;
+            if (enemyTimer <= 0f)
+            {
+                enemyTimer = 2.5f;
+                SpawnEnemy();
             }
         }
 
@@ -96,6 +130,90 @@ public class BurgerSpawner : MonoBehaviour
             if (piece.z < -2f)
                 Remove(i);
         }
+
+        if (Keyboard.current != null && Keyboard.current.spaceKey.wasPressedThisFrame)
+            Shoot();
+
+        UpdateEnemies();
+        UpdateBullets();
+    }
+
+    void Shoot()
+    {
+        var go = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+        go.name = "Bullet";
+        Destroy(go.GetComponent<Collider>());
+        go.transform.localScale = Vector3.one * 0.3f;
+        go.GetComponent<MeshRenderer>().sharedMaterial = bulletMaterial;
+        bullets.Add(new Bullet
+        {
+            transform = go.transform,
+            line = player.lineIndex,
+            z = 0f
+        });
+    }
+
+    void UpdateBullets()
+    {
+        for (int i = bullets.Count - 1; i >= 0; i--)
+        {
+            Bullet bullet = bullets[i];
+            if (bullet.line >= track.lines.Count)
+                bullet.line = 0;
+
+            bullet.z += 15f * Time.deltaTime;
+            Vector3 position = track.lines[bullet.line].Midpoint;
+            position.z = bullet.z;
+            bullet.transform.position = position;
+
+            bool hit = false;
+            for (int j = enemies.Count - 1; j >= 0; j--)
+            {
+                Enemy enemy = enemies[j];
+                if (enemy.line == bullet.line && Mathf.Abs(enemy.z - bullet.z) <= 0.6f)
+                {
+                    Destroy(enemy.transform.gameObject);
+                    enemies.RemoveAt(j);
+                    hit = true;
+                    break;
+                }
+            }
+
+            if (hit || bullet.z > 10f)
+            {
+                Destroy(bullet.transform.gameObject);
+                bullets.RemoveAt(i);
+            }
+        }
+    }
+
+    void UpdateEnemies()
+    {
+        foreach (Enemy enemy in enemies)
+        {
+            if (enemy.line >= track.lines.Count)
+                enemy.line = 0;
+
+            enemy.z = Mathf.Max(0f, enemy.z - 1f * Time.deltaTime);
+
+            enemy.hopTimer -= Time.deltaTime;
+            if (enemy.hopTimer <= 0f)
+            {
+                enemy.hopTimer = 1f;
+                if (enemy.line < player.lineIndex) enemy.line++;
+                else if (enemy.line > player.lineIndex) enemy.line--;
+            }
+
+            Vector3 position = track.lines[enemy.line].Midpoint;
+            position.z = enemy.z;
+            enemy.transform.position = position;
+
+            if (enemy.line == player.lineIndex && enemy.z <= 0.65f)
+            {
+                dead = true;
+                return;
+            }
+        }
     }
 
     void Spawn()
@@ -114,6 +232,22 @@ public class BurgerSpawner : MonoBehaviour
             z = 9f
         });
     }
+
+     void SpawnEnemy()
+     {
+        var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        go.name = "Enemy";
+        Destroy(go.GetComponent<Collider>());
+        go.transform.localScale = Vector3.one * 0.6f;
+        go.GetComponent<MeshRenderer>().sharedMaterial = enemyMaterial;
+        enemies.Add(new Enemy
+        {
+            transform = go.transform,
+            line = Random.Range(0, track.lines.Count),
+            z = 9f,
+            hopTimer = 1f
+        });
+     }
 
     void Collect(Ingredient type)
     {
@@ -141,7 +275,10 @@ public class BurgerSpawner : MonoBehaviour
             style.normal.textColor = Color.white;
         }
 
-        string text = won ? "You win" : "Next: " + Order[step];
+        string text;
+        if (dead) text = "You died";
+        else if (won) text = "You win";
+        else text = "Next: " + Order[step];
         GUI.Label(new Rect(24, 18, 480, 50), text, style);
     }
 }
