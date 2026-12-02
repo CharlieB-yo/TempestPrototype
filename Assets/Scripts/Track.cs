@@ -7,9 +7,11 @@ public class Track : MonoBehaviour
     public List<Line> lines = new List<Line>();
     public float thickness = 0.08f;
 
+    public bool cross;
+    public bool lockShape;
+
     readonly List<LineRenderer> visuals = new List<LineRenderer>();
     Material lineMaterial;
-    bool cross;
 
     void Awake()
     {
@@ -18,6 +20,9 @@ public class Track : MonoBehaviour
 
     void Update()
     {
+        if (lockShape)
+            return;
+
         Keyboard keyboard = Keyboard.current;
         if (keyboard == null || !keyboard.qKey.wasPressedThisFrame)
             return;
