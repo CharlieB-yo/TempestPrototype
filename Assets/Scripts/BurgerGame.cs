@@ -163,18 +163,19 @@ public class BurgerGame : MonoBehaviour
             style = new GUIStyle(GUI.skin.label);
             style.fontSize = 32;
             style.normal.textColor = Color.white;
+            style.alignment = TextAnchor.MiddleCenter;
         }
 
         bool finished = recipe != null && step >= recipe.Length;
         if (!Ticket.active && (won || finished))
         {
             style.normal.textColor = Color.white;
-            GUI.Label(new Rect(24, 18, 480, 50), "You win", style);
+            GUI.Label(new Rect(0f, Screen.height * 0.5f - 25f, Screen.width, 50f), "You win", style);
         }
         else if (!finished && recipe != null && step < recipe.Length)
         {
             style.normal.textColor = Ticket.ColorOf(recipe[step]);
-            GUI.Label(new Rect(24, 18, 480, 50), "Next: " + recipe[step], style);
+            GUI.Label(new Rect(0f, Screen.height * 0.5f - 25f, Screen.width, 50f), "Next: " + recipe[step], style);
         }
 
         var leave = new GUIStyle(style);
@@ -187,9 +188,9 @@ public class BurgerGame : MonoBehaviour
         {
             float fraction = Ticket.duration <= 0f ? 0f : Mathf.Clamp01(Ticket.timeLeft / Ticket.duration);
             GUI.color = new Color(0.12f, 0.12f, 0.14f);
-            GUI.DrawTexture(new Rect(24, 68, 220, 16), Texture2D.whiteTexture);
+            GUI.DrawTexture(new Rect((Screen.width - 220f) * 0.5f, 68, 220, 16), Texture2D.whiteTexture);
             GUI.color = new Color(0.95f, 0.86f, 0.4f);
-            GUI.DrawTexture(new Rect(24, 68, 220f * fraction, 16), Texture2D.whiteTexture);
+            GUI.DrawTexture(new Rect((Screen.width - 220f) * 0.5f, 68, 220f * fraction, 16), Texture2D.whiteTexture);
             GUI.color = Color.white;
         }
 

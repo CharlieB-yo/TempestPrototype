@@ -265,9 +265,9 @@ public class Diner : MonoBehaviour
 
         float fraction = Ticket.duration <= 0f ? 0f : Mathf.Clamp01(Ticket.timeLeft / Ticket.duration);
         GUI.color = new Color(0.12f, 0.12f, 0.14f);
-        GUI.DrawTexture(new Rect(24, 24, 220, 16), Texture2D.whiteTexture);
+        GUI.DrawTexture(new Rect((Screen.width - 220f) * 0.5f, 24, 220, 16), Texture2D.whiteTexture);
         GUI.color = new Color(0.95f, 0.86f, 0.4f);
-        GUI.DrawTexture(new Rect(24, 24, 220f * fraction, 16), Texture2D.whiteTexture);
+        GUI.DrawTexture(new Rect((Screen.width - 220f) * 0.5f, 24, 220f * fraction, 16), Texture2D.whiteTexture);
         GUI.color = Color.white;
     }
 
